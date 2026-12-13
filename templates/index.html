@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <title>Child Health AI | Premium Assessment</title>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <!-- Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+
+<div class="bg">
+    <div class="orb orb1"></div>
+    <div class="orb orb2"></div>
+    <div class="orb orb3"></div>
+    <div class="orb-grid"></div>
+</div>
+
+<div class="page">
+
+    <!-- Header -->
+    <div class="header">
+        <div class="badge"><span class="badge-dot"></span> Next-Gen AI Screening</div>
+        <h1>Child Health <em>Assessment</em></h1>
+        <p class="subtitle">Complete Integrated Growth & Biological Screening Engine</p>
+    </div>
+
+    <!-- ── PATIENT LOOKUP BAR ── -->
+    <div class="card" style="margin-bottom: 24px; animation-delay: 0.1s;">
+        <div class="section" style="margin-bottom: 0;">
+            <div class="section-title"><span>🔍</span> Returning Patient Lookup</div>
+            <p style="font-size: 13px; color: var(--text-muted); margin-bottom: 16px;">Enter a Patient ID to view their longitudinal tracking history dashboard.</p>
+            
+            <div class="field-grid" style="align-items: flex-end;">
+                <div class="field">
+                    <label>Patient ID</label>
+                    <input type="text" id="lookupIdInput" placeholder="Ex: A1B2C3" required>
+                </div>
+                <div>
+                    <button type="button" class="btn-submit" style="width: 100%; height: 50px; padding: 0;" onclick="const val = document.getElementById('lookupIdInput').value.trim(); if(val) window.location.href='/patient/' + val;">
+                        <span class="btn-text">LOOKUP HISTORY</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Form Card -->
+    <div class="card" style="animation-delay: 0.2s">
+
+        <!-- Errors -->
+        {% if errors %}
+        <div class="error-box">
+            {% for err in errors %}
+            <div class="error-item">⚠️ {{ err }}</div>
+            {% endfor %}
+        </div>
+        {% endif %}
+
+        {% if error %}
+        <div class="error-box">
+            <div class="error-item">⚠️ {{ error }}</div>
+        </div>
+        {% endif %}
+
+        <form id="biometricForm" action="/result" method="POST" enctype="multipart/form-data">
+
+            <!-- Patient Identity -->
+            <div class="section">
+                <div class="section-title"><span>👤</span> Patient Identity (Optional)</div>
+                <div class="field-grid">
+                    <div class="field">
+                        <label>Patient Name</label>
+                        <input type="text" name="patient_name" placeholder="First Name">
+                    </div>
+                    <div class="field">
+                        <label>Patient ID</label>
+                        <input type="text" name="patient_id" placeholder="Leave blank to generate new ID">
+                    </div>
+                </div>
+            </div>
+
+            <!-- Anthropometrics -->
+            <div class="section">
+                <div class="section-title"><span>📏</span> Physical Biometrics</div>
+
+                <div class="field-grid">
+                    <div class="field">
+                        <label>Age <span>(months)</span></label>
+                        <input type="number" name="age" min="24" max="60" required placeholder="Ex: 24 (Range: 24–60)">
+                    </div>
+
+                    <div class="field">
+                        <label>Body Mass <span>(kg)</span></label>
+                        <input type="number" step="0.1" min="3" max="30" required name="weight" placeholder="Ex: 12.5">
+                    </div>
+
+                    <div class="field">
+                        <label>Height <span>(cm)</span></label>
+                        <input type="number" step="0.1" min="50" max="130" required name="height" placeholder="Ex: 92.0">
+                    </div>
+
+                    <div class="field">
+                        <label>MUAC <span>(cm)</span></label>
+                        <input type="number" step="0.1" min="8" max="20" required name="muac" placeholder="Ex: 14.2">
+                    </div>
+                </div>
+            </div>
+
+            <!-- biological -->
+            <div class="section">
+                <div class="section-title"><span>👁️</span> Conjunctival Imaging (Anemia)</div>
+
+                <div class="upload-zone" id="uploadZone">
+                    <input type="file" name="image" accept=".jpg,.jpeg,.png" required id="fileInput">
+                    <span class="upload-icon">📸</span>
+                    <div class="upload-text" id="uploadText">
+                        Click or drag imaging data
+                    </div>
+                    <div class="upload-hint">
+                        High-res JPG / PNG of inner eyelid required
+                    </div>
+                </div>
+
+                <div class="hint-box">
+                    <span>💡</span> For precise neural network analysis, upload a sharply focused, well-lit image of the child's lower inner eyelid pulled down.
+                </div>
+            </div>
+
+            <button type="submit" class="btn-submit" id="submitBtn">
+                <span class="btn-text">INITIALIZE DIAGNOSTICS</span>
+                <span class="btn-loader" style="display:none">ANALYZING BIOMETRICS...</span>
+            </button>
+
+        </form>
+    </div>
+
+    <p class="disclaimer">
+        System intended for preliminary intelligent screening · Not for clinical diagnosis substitution
+    </p>
+
+</div>
+
+<script>
+    const fileInput  = document.getElementById('fileInput');
+    const uploadZone = document.getElementById('uploadZone');
+    const uploadText = document.getElementById('uploadText');
+
+    fileInput.addEventListener('change', function () {
+        if (this.files && this.files[0]) {
+            uploadText.textContent = 'Data acquired: ' + this.files[0].name;
+            uploadZone.classList.add('uploaded');
+        }
+    });
+
+    document.getElementById('biometricForm').addEventListener('submit', function (e) {
+        const age    = parseFloat(document.querySelector('[name="age"]').value);
+        const weight = parseFloat(document.querySelector('[name="weight"]').value);
+        const height = parseFloat(document.querySelector('[name="height"]').value);
+        const muac   = parseFloat(document.querySelector('[name="muac"]').value);
+
+        const existing = document.getElementById('inline-error');
+        if (existing) existing.remove();
+
+        let errorMsg = null;
+        if (isNaN(age) || isNaN(weight) || isNaN(height) || isNaN(muac)) {
+            errorMsg = 'Verification failed: Biometric inputs must be numeric.';
+        } else if (age < 24 || age > 60) {
+            errorMsg = 'Verification failed: System calibrated strictly for 24–60 month range.';
+        }
+
+        if (errorMsg) {
+            e.preventDefault();
+            const errDiv = document.createElement('div');
+            errDiv.id = 'inline-error';
+            errDiv.className = 'error-box';
+            errDiv.innerHTML = `<div class="error-item">${errorMsg}</div>`;
+            const bioForm = document.getElementById('biometricForm');
+            bioForm.parentNode.insertBefore(errDiv, bioForm);
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+            return;
+        }
+
+        document.querySelector('.btn-text').style.display   = 'none';
+        document.querySelector('.btn-loader').style.display = 'inline';
+        document.getElementById('submitBtn').style.opacity  = '0.7';
+        document.getElementById('submitBtn').disabled       = true;
+    });
+
+    uploadZone.addEventListener('dragover', e => {
+        e.preventDefault();
+        uploadZone.classList.add('dragover');
+    });
+    uploadZone.addEventListener('dragleave', () => {
+        uploadZone.classList.remove('dragover');
+    });
+    uploadZone.addEventListener('drop', e => {
+        e.preventDefault();
+        uploadZone.classList.remove('dragover');
+        if (e.dataTransfer.files[0]) {
+            fileInput.files = e.dataTransfer.files;
+            uploadText.textContent = 'Data acquired: ' + e.dataTransfer.files[0].name;
+            uploadZone.classList.add('uploaded');
+        }
+    });
+</script>
+
+</body>
+</html>

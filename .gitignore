@@ -1,0 +1,21 @@
+# Virtual environments
+venv/
+.venv/
+env/
+
+# Python cache
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Local SQLite database & user-uploaded test photos
+instance/
+*.db
+static/uploads/
+
+# Environment & OS files
+.env
+*.log
+.DS_Store
+Thumbs.db
+

@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <title>Health Analysis Report | Premium</title>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <!-- All styles unified into external CSS -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+
+<!-- Ambient background -->
+<div class="bg">
+    <div class="orb orb1"></div>
+    <div class="orb orb2"></div>
+    <div class="orb orb3"></div>
+    <div class="orb-grid"></div>
+</div>
+
+<div class="page">
+
+    <!-- ── HEADER ── -->
+    <div class="header" style="margin-bottom: 30px;">
+        <div class="badge"><span class="badge-dot"></span> Diagnostic Complete</div>
+        <h1>Analysis <em>Report</em></h1>
+        <p class="subtitle">Patient: <strong>{{ patient_name }}</strong> &nbsp;|&nbsp; ID: <strong style="color:var(--primary);">{{ patient_id }}</strong></p>
+    </div>
+
+    <!-- Patient Dashboard Link -->
+    <div style="text-align: center; margin-bottom: 40px; animation: fadeUp 1s both;">
+        <a href="/patient/{{ patient_id }}" style="display:inline-flex; align-items:center; gap:8px; background: rgba(56, 213, 152, 0.15); border: 1px solid var(--primary); padding: 12px 28px; border-radius: 100px; color: var(--primary); text-decoration: none; font-weight: 600; font-size: 14px; transition: 0.3s; box-shadow: 0 0 20px rgba(56, 213, 152, 0.1);">
+            📊 View Longitudinal Tracking Dashboard
+        </a>
+    </div>
+
+    <!-- ── SCORE HERO ── -->
+    <div class="score-hero">
+        <div class="score-ring">
+            <svg viewBox="0 0 120 120" class="ring-svg">
+                <circle cx="60" cy="60" r="54" class="ring-bg"/>
+                <circle cx="60" cy="60" r="54" class="ring-fill"
+                        stroke="{% if score > 80 %}var(--primary){% elif score > 60 %}var(--accent-gold){% else %}var(--accent-coral){% endif %}"
+                        stroke-dasharray="339.29"
+                        stroke-dashoffset="{{ 339.29 - (339.29 * score / 100) }}"/>
+            </svg>
+            <div class="score-inner">
+                <div class="score-num">{{ score }}</div>
+                <div class="score-label">/ 100</div>
+            </div>
+        </div>
+
+        <div class="score-info">
+            <div class="score-title">Overall Vitality Score</div>
+            {% if score >= 90 %}
+                <div class="score-verdict good">Robust</div>
+                <p class="score-desc">Exceptional biological and anthropometric markers. The child is exhibiting nominal growth with minimal risk factors.</p>
+            {% elif score >= 75 %}
+                <div class="score-verdict good" style="color: var(--primary);">Adequate</div>
+                <p class="score-desc">Growth markers are within acceptable range but some indicators require monitoring. Dietary improvements recommended.</p>
+            {% elif score >= 60 %}
+                <div class="score-verdict moderate">Moderate Variance</div>
+                <p class="score-desc">Minor deviations detected in nutritional or hematological data. Preventative dietary adjustments recommended.</p>
+            {% elif score >= 40 %}
+                <div class="score-verdict moderate" style="color: #ff9800;">At Risk</div>
+                <p class="score-desc">Notable nutritional deficiencies detected. Clinical review and structured dietary intervention are advised.</p>
+            {% else %}
+                <div class="score-verdict critical">Critical Alert</div>
+                <p class="score-desc">Severe anomalies detected requiring immediate clinical attention and professional intervention.</p>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- ── STATS ROW ── -->
+    <div class="stats-row">
+        <div class="stat-card">
+            <div class="stat-icon">📈</div>
+            <div class="stat-label">Physical Dev.</div>
+            <div class="stat-value" style="color: {{ color }};">{{ growth }}</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-icon">⚖️</div>
+            <div class="stat-label">Mass Index</div>
+            <div class="stat-value">{{ bmi }}</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-icon">🩸</div>
+            <div class="stat-label">Hematology</div>
+            {% if anemia == "Anemic" %}
+                <div class="stat-value anemic">Anemic Risk</div>
+            {% else %}
+                <div class="stat-value healthy">Optimal</div>
+            {% endif %}
+        </div>
+        {% if confidence %}
+        <div class="stat-card">
+            <div class="stat-icon">🧠</div>
+            <div class="stat-label">AI Confidence</div>
+            <div class="stat-value {% if confidence < 70 %}anemic{% endif %}">{{ confidence }}%</div>
+        </div>
+        {% endif %}
+    </div>
+
+    <!-- ── SCORE BREAKDOWN ── -->
+    <div class="card" style="animation-delay: 0.3s">
+        <div class="section-title"><span>🧬</span> Biometrics Breakdown</div>
+        <div class="progress-wrap">
+            <div class="progress-track">
+                <div class="progress-fill" style="width:{{ score }}%; background: {% if score > 80 %}var(--primary){% elif score > 60 %}var(--accent-gold){% else %}var(--accent-coral){% endif %};"></div>
+            </div>
+            <div class="progress-markers">
+                <span>0</span><span>25</span><span>50</span><span>75</span><span>100</span>
+            </div>
+        </div>
+
+        <div class="zscore-row">
+            <div class="zscore-pill {% if waz < -2 %}z-bad{% elif waz < -1 %}z-warn{% else %}z-ok{% endif %}">
+                <span class="zscore-label">Weight/Age</span>
+                <span class="zscore-val">Z: {{ waz }}</span>
+                <span class="zscore-interp">
+                    {% if waz < -3 %}Critical Deficit
+                    {% elif waz < -2 %}Underweight
+                    {% elif waz < -1 %}Suboptimal
+                    {% else %}Nominal{% endif %}
+                </span>
+            </div>
+            <div class="zscore-pill {% if haz < -2 %}z-bad{% elif haz < -1 %}z-warn{% else %}z-ok{% endif %}">
+                <span class="zscore-label">Height/Age</span>
+                <span class="zscore-val">Z: {{ haz }}</span>
+                <span class="zscore-interp">
+                    {% if haz < -3 %}Severe Stunting
+                    {% elif haz < -2 %}Stunted
+                    {% elif haz < -1 %}Suboptimal
+                    {% else %}Nominal{% endif %}
+                </span>
+            </div>
+            <div class="zscore-pill {% if bmi < 12.0 or bmi > 19.0 %}z-bad{% elif bmi < 13.5 or bmi > 18.0 %}z-warn{% else %}z-ok{% endif %}">
+                <span class="zscore-label">Base BMI</span>
+                <span class="zscore-val">{{ bmi }}</span>
+                <span class="zscore-interp">
+                    {% if bmi < 12.0 %}Severe Deficit
+                    {% elif bmi < 13.5 %}Low Baseline
+                    {% elif bmi > 19.0 %}Severe High
+                    {% elif bmi > 18.0 %}High Variance
+                    {% else %}Acceptable{% endif %}
+                </span>
+            </div>
+        </div>
+    </div>
+
+    <!-- ── CLINICAL FLAGS ── -->
+    {% if flags %}
+    <div class="card" style="animation-delay: 0.4s">
+        <div class="section-title"><span>⚠️</span> Clinical Correlates</div>
+        <div class="flags-list">
+            {% for flag in flags %}
+            <div class="flag-item flag-{{ flag.level }}">
+                <span class="flag-icon">
+                    {% if flag.level == 'critical' %}🚨
+                    {% elif flag.level == 'warning' %}⚕️
+                    {% else %}ℹ️{% endif %}
+                </span>
+                <span class="flag-msg">{{ flag.msg }}</span>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- ── REFERRAL CARD ── -->
+    {% if refer %}
+    <div class="referral-card">
+        <div class="referral-icon">🏥</div>
+        <div>
+            <div class="referral-title">Mandatory Clinical Review</div>
+            <div class="referral-text">Neural networks have flagged critical anomalies requiring immediate verified medical intervention. Please dispatch to the nearest facility without delay.</div>
+            <div>
+                <span class="req-chip">Attn: Pediatric Specialist</span>
+                <span class="req-chip">Immediate Blood Work Required</span>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- ── PHOTO PREVIEW ── -->
+    {% if img_filename %}
+    <div class="card" style="animation-delay: 0.5s">
+        <div class="section-title"><span>🔬</span> Optic Data Scanned</div>
+        <div class="photo-preview-wrap">
+            <img src="{{ url_for('static', filename='uploads/' + img_filename) }}"
+                 alt="Conjunctiva" class="photo-preview"/>
+            <div class="photo-meta">
+                <div class="photo-label">Conjunctival Layer Extracted</div>
+                <div class="photo-conf">
+                    Neural Confidence: <strong>{{ confidence }}%</strong>
+                    {% if confidence < 70 %}<br><span style="color:var(--accent-gold); font-size:12px;">(Low resolution / imperfect lighting detected)</span>{% endif %}
+                </div>
+                <div class="photo-result" style="color: {% if anemia == 'Anemic' %}var(--accent-coral){% elif anemia == 'Inconclusive' %}var(--accent-gold){% else %}var(--primary){% endif %};">
+                    Result: {{ anemia }}
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- ── DIET PLAN ── -->
+    <div class="card" style="animation-delay: 0.6s">
+        <div class="section-title"><span>🥗</span> Prescriptive Nutrition Profile</div>
+
+        <div class="diet-header">
+            <div>
+                <div class="diet-type-badge">Protocol: {{ diet.label }}</div>
+                <div class="diet-goal">Objective: {{ diet.goal }}</div>
+            </div>
+            <button class="print-btn" onclick="window.print()">🖨️ Export PDF</button>
+        </div>
+
+        <div class="meal-timeline">
+            {% for meal in diet.meals %}
+            <div class="meal-item">
+                <div class="meal-time-col">
+                    <div class="meal-dot">{{ meal.icon }}</div>
+                    <div class="meal-time-label">{{ meal.time }}</div>
+                </div>
+                <div class="meal-body">
+                    <div class="meal-name">{{ meal.name }}</div>
+                    <div class="meal-foods">
+                        {% for food in meal.foods %}
+                        <span class="food-chip">{{ food }}</span>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+
+    <!-- ── HEALTH TIPS ── -->
+    <div class="card" style="animation-delay: 0.7s">
+        <div class="section-title"><span>🧬</span> Healthy Habits & Tips</div>
+        <div class="tips-grid">
+            <div class="tip-card">
+                <div class="tip-icon">💧</div>
+                <div class="tip-title">Stay Hydrated</div>
+                <div class="tip-text">Kids need 6 to 8 glasses of pure water every day. Try to avoid giving them sugary drinks.</div>
+            </div>
+            <div class="tip-card">
+                <div class="tip-icon">🏃</div>
+                <div class="tip-title">Active Playtime</div>
+                <div class="tip-text">At least 30 minutes of active play daily helps build strong bones and muscles.</div>
+            </div>
+            {% if anemia == "Anemic" %}
+            <div class="tip-card">
+                <div class="tip-icon">🩸</div>
+                <div class="tip-title">Boost Iron naturally</div>
+                <div class="tip-text">Give foods with Vitamin C (like oranges) to help absorb iron from food. Avoid giving tea with meals.</div>
+            </div>
+            {% endif %}
+            <div class="tip-card">
+                <div class="tip-icon">😴</div>
+                <div class="tip-title">Good Sleep Routine</div>
+                <div class="tip-text">Kids need 9 to 11 hours of deep sleep every night so their bodies can grow properly.</div>
+            </div>
+        </div>
+    </div>
+
+    <div style="text-align:center; padding-top: 20px;">
+        <a href="/" class="btn-back">RE-INITIALIZE DIAGNOSTIC</a>
+    </div>
+
+</div>
+
+<!-- ── OVERLAYS ── -->
+<div class="modal-overlay" id="disclaimerModal">
+    <div class="modal-box">
+        <h2 style="font-family:var(--font-heading); color:#fff; font-size:32px; margin-bottom:16px;">Notice</h2>
+        <p style="color:var(--text-muted); line-height:1.6; font-size:15px; text-align:left; margin-bottom:30px;">
+            This algorithmic report is for reference screening. It is fundamentally incapable of substituting certified clinical evaluation.<br><br>
+            Please forward these readouts to a qualified pediatrics professional.
+        </p>
+        <button class="modal-btn" onclick="closeDisclaimer()">ACKNOWLEDGE</button>
+    </div>
+</div>
+
+<script>
+    window.addEventListener('DOMContentLoaded', () => {
+        document.getElementById('disclaimerModal').style.display = 'flex';
+    });
+
+    function closeDisclaimer() {
+        document.getElementById('disclaimerModal').style.display = 'none';
+    }
+</script>
+
+</body>
+</html>

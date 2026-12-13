@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <title>Patient Dashboard | Premium Tracking</title>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+
+<div class="bg">
+    <div class="orb orb1"></div>
+    <div class="orb orb2"></div>
+    <div class="orb orb3"></div>
+    <div class="orb-grid"></div>
+</div>
+
+<div class="page" style="max-width: 900px;">
+
+    <!-- ── HEADER ── -->
+    <div class="header">
+        <div class="badge"><span class="badge-dot"></span> Longitudinal Tracking</div>
+        <h1>Patient <em>Dashboard</em></h1>
+        <p class="subtitle">ID: <strong style="color:var(--primary);">{{ patient.id }}</strong> &nbsp;|&nbsp; Name: <strong>{{ patient.name }}</strong></p>
+    </div>
+
+    <!-- ── SUMMARY STATS ── -->
+    <div class="stats-row">
+        <div class="stat-card">
+            <div class="stat-icon">📈</div>
+            <div class="stat-label">Total Screenings</div>
+            <div class="stat-value">{{ screenings|length }}</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-icon">⏳</div>
+            <div class="stat-label">First Scan Age</div>
+            <div class="stat-value">{{ ages[0] }}mo</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-icon">🏆</div>
+            <div class="stat-label">Current Score</div>
+            <div class="stat-value" style="color: {% if scores[-1] > 80 %}var(--primary){% elif scores[-1] > 60 %}var(--accent-gold){% else %}var(--accent-coral){% endif %};">
+                {{ scores[-1] }}
+            </div>
+        </div>
+    </div>
+
+    <!-- ── CHART AREA ── -->
+    <div class="card" style="animation-delay: 0.3s">
+        <div class="section-title"><span>📊</span> Growth & Health Trajectory</div>
+        
+        <div style="position: relative; height: 350px; width: 100%;">
+            <canvas id="growthChart"></canvas>
+        </div>
+    </div>
+
+    <!-- ── SCREENING HISTORY TABLE ── -->
+    <div class="card" style="animation-delay: 0.4s">
+        <div class="section-title"><span>📋</span> Historical Log</div>
+        <div style="overflow-x: auto;">
+            <table style="width: 100%; border-collapse: collapse; text-align: left; font-size: 14px;">
+                <thead>
+                    <tr style="border-bottom: 2px solid rgba(255,255,255,0.1); color: var(--primary);">
+                        <th style="padding: 12px 8px;">Date</th>
+                        <th style="padding: 12px 8px;">Age (mo)</th>
+                        <th style="padding: 12px 8px;">Weight (kg)</th>
+                        <th style="padding: 12px 8px;">Height (cm)</th>
+                        <th style="padding: 12px 8px;">WAZ</th>
+                        <th style="padding: 12px 8px;">HAZ</th>
+                        <th style="padding: 12px 8px;">Score</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for s in screenings|reverse %}
+                    <tr style="border-bottom: 1px solid rgba(255,255,255,0.05); transition: 0.2s;" onmouseover="this.style.background='rgba(56,213,152,0.05)'" onmouseout="this.style.background='transparent'">
+                        <td style="padding: 12px 8px; color: var(--text-muted);">{{ s.timestamp.strftime('%Y-%m-%d') }}</td>
+                        <td style="padding: 12px 8px;">{{ s.age_months }}</td>
+                        <td style="padding: 12px 8px;">{{ s.weight_kg }}</td>
+                        <td style="padding: 12px 8px;">{{ s.height_cm }}</td>
+                        <td style="padding: 12px 8px; color: {% if s.waz < -2 %}var(--accent-coral){% elif s.waz < -1 %}var(--accent-gold){% else %}var(--primary){% endif %};">{{ s.waz }}</td>
+                        <td style="padding: 12px 8px; color: {% if s.haz < -2 %}var(--accent-coral){% elif s.haz < -1 %}var(--accent-gold){% else %}var(--primary){% endif %};">{{ s.haz }}</td>
+                        <td style="padding: 12px 8px; font-weight: bold;">{{ s.health_score }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <div style="text-align:center; padding-top: 20px;">
+        <a href="/" class="btn-back">⬅ RETURN TO HOME</a>
+    </div>
+
+</div>
+
+<!-- ── CHART CONFIGURATION ── -->
+<script>
+    const ctx = document.getElementById('growthChart').getContext('2d');
+    
+    // Injecting Python arrays into JS
+    const ages = {{ ages | tojson }};
+    const wazData = {{ waz_data | tojson }};
+    const hazData = {{ haz_data | tojson }};
+    
+    // Define the chart theme
+    Chart.defaults.color = "rgba(255, 255, 255, 0.6)";
+    Chart.defaults.font.family = "'Outfit', sans-serif";
+
+    new Chart(ctx, {
+        type: 'line',
+        data: {
+            labels: ages.map(a => a + ' mo'),
+            datasets: [
+                {
+                    label: 'Weight-for-Age Z (WAZ)',
+                    data: wazData,
+                    borderColor: '#38d598',
+                    backgroundColor: 'rgba(56, 213, 152, 0.1)',
+                    borderWidth: 3,
+                    pointBackgroundColor: '#38d598',
+                    pointBorderColor: '#fff',
+                    pointRadius: 5,
+                    pointHoverRadius: 8,
+                    tension: 0.4,
+                    fill: true
+                },
+                {
+                    label: 'Height-for-Age Z (HAZ)',
+                    data: hazData,
+                    borderColor: '#ffd56b',
+                    backgroundColor: 'transparent',
+                    borderWidth: 3,
+                    pointBackgroundColor: '#ffd56b',
+                    pointBorderColor: '#fff',
+                    pointRadius: 5,
+                    pointHoverRadius: 8,
+                    tension: 0.4,
+                    fill: false
+                }
+            ]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: {
+                    position: 'top',
+                    labels: { boxWidth: 12, usePointStyle: true }
+                },
+                tooltip: {
+                    backgroundColor: 'rgba(15, 27, 24, 0.9)',
+                    titleColor: '#fff',
+                    bodyColor: '#e0e6e4',
+                    borderColor: 'rgba(56, 213, 152, 0.3)',
+                    borderWidth: 1,
+                    padding: 12,
+                    displayColors: true
+                }
+            },
+            scales: {
+                x: {
+                    grid: { color: 'rgba(255, 255, 255, 0.05)' }
+                },
+                y: {
+                    grid: { color: 'rgba(255, 255, 255, 0.05)' },
+                    title: { display: true, text: 'Z-Score' },
+                    suggestedMin: -3,
+                    suggestedMax: 2
+                }
+            }
+        }
+    });
+</script>
+
+</body>
+</html>
